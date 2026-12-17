@@ -1,0 +1,61 @@
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+export interface AppConfig {
+  nodeEnv: string;
+  port: number;
+  logLevel: string;
+  corsOrigin: string;
+  postgres: {
+    url: string;
+    ssl: boolean;
+  };
+  mongoUri: string;
+  jwt: {
+    secret: string;
+    expiresIn: string;
+  };
+  bcryptSaltRounds: number;
+  rateLimit: {
+    windowMs: number;
+    max: number;
+  };
+}
+
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value?.trim()) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value;
+}
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+const postgresUrl = requiredEnv(
+  nodeEnv === 'test' ? 'TEST_DATABASE_URL' : 'DATABASE_URL',
+);
+const mongoUri = requiredEnv('MONGODB_URI');
+const jwtSecret = requiredEnv('JWT_SECRET');
+const sslMode = new URL(postgresUrl).searchParams.get('sslmode');
+
+export const config: AppConfig = {
+  nodeEnv,
+  port: Number(process.env.PORT || 3000),
+  logLevel: process.env.LOG_LEVEL || 'info',
+  corsOrigin: process.env.CORS_ORIGIN || '*',
+  postgres: {
+    url: postgresUrl,
+    ssl: sslMode?.toLowerCase() === 'require',
+  },
+  mongoUri,
+  jwt: {
+    secret: jwtSecret,
+    expiresIn: process.env.JWT_EXPIRES_IN || '1d',
+  },
+  bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS || 12),
+  rateLimit: {
+    windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 900000),
+    max: Number(process.env.RATE_LIMIT_MAX || 100),
+  },
+};
