@@ -7,6 +7,7 @@ import type {
 } from '../types/borrow-record';
 import type { PaginatedResult } from '../types/pagination';
 import type { BorrowServiceContract } from './contracts';
+import type { ActivityLogServiceContract } from './contracts';
 import { AppError } from '../utils/app-error';
 import { assertValid } from '../utils/validation';
 import { bookParamsSchema } from '../validators/book.validators';
@@ -16,13 +17,14 @@ export class BorrowService implements BorrowServiceContract {
   constructor(
     private readonly borrowRepository: BorrowRepositoryContract,
     private readonly borrowDays: number,
+    private readonly activityLogService: ActivityLogServiceContract,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
   async borrow(userId: string, bookId: string): Promise<BorrowRecordView> {
     assertValid(bookParamsSchema, { id: bookId });
 
-    return this.borrowRepository.transaction(async (transaction) => {
+    const record = await this.borrowRepository.transaction(async (transaction) => {
       if (!(await transaction.lockUser(userId))) {
         throw new AppError(404, 'User not found');
       }
@@ -59,6 +61,13 @@ export class BorrowService implements BorrowServiceContract {
 
       return this.toView(record, borrowedAt);
     });
+    await this.activityLogService.record({
+      action: 'BOOK_BORROWED',
+      userId,
+      bookId,
+      meta: { borrowRecordId: record.id },
+    });
+    return record;
   }
 
   async returnBorrow(
@@ -67,7 +76,7 @@ export class BorrowService implements BorrowServiceContract {
   ): Promise<BorrowRecordView> {
     assertValid(borrowParamsSchema, { id: borrowRecordId });
 
-    return this.borrowRepository.transaction(async (transaction) => {
+    const returned = await this.borrowRepository.transaction(async (transaction) => {
       const record =
         await transaction.findBorrowRecordForUpdate(borrowRecordId);
       if (!record) {
@@ -99,6 +108,13 @@ export class BorrowService implements BorrowServiceContract {
       );
       return this.toView(returned, returnedAt);
     });
+    await this.activityLogService.record({
+      action: 'BOOK_RETURNED',
+      userId: actor.id,
+      bookId: returned.bookId,
+      meta: { borrowRecordId: returned.id },
+    });
+    return returned;
   }
 
   async listMine(

@@ -6,6 +6,7 @@ import type { ApiSuccess } from '../types/api';
 import type { BookListQuery, BookRecord, CreateBookInput, UpdateBookInput } from '../types/book';
 import type { PaginatedResult } from '../types/pagination';
 import { bookListQuery } from '../validators/book.validators';
+import { AppError } from '../utils/app-error';
 
 type BookResponse = ApiSuccess<BookRecord>;
 type BookListResponse = ApiSuccess<PaginatedResult<BookRecord>>;
@@ -47,7 +48,10 @@ export class BookController {
     CreateBookInput
   > = async (req, res, next): Promise<void> => {
     try {
-      const book = await this.bookService.create(req.body);
+      if (!req.user) {
+        throw new AppError(401, 'Authentication required');
+      }
+      const book = await this.bookService.create(req.body, req.user.id);
       res.status(201).json({ success: true, data: book });
     } catch (error: unknown) {
       next(error);
@@ -72,7 +76,10 @@ export class BookController {
     DeleteResponse
   > = async (req, res, next): Promise<void> => {
     try {
-      await this.bookService.delete(req.params.id);
+      if (!req.user) {
+        throw new AppError(401, 'Authentication required');
+      }
+      await this.bookService.delete(req.params.id, req.user.id);
       res.json({ success: true, data: { deleted: true } });
     } catch (error: unknown) {
       next(error);

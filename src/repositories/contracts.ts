@@ -28,6 +28,17 @@ import type {
   BorrowRecordData,
   CreateBorrowRecordInput,
 } from '../types/borrow-record';
+import type {
+  BookDetailsRecord,
+  BookReview,
+  AddBookReviewInput,
+  UpsertBookDetailsInput,
+} from '../types/book-details';
+import type {
+  ActivityLogQuery,
+  ActivityLogRecord,
+  CreateActivityLogInput,
+} from '../types/activity-log';
 
 export interface RepositoryContract<TEntity, TCreate, TUpdate> {
   findById(id: string): Promise<TEntity | null>;
@@ -74,6 +85,32 @@ export interface BookRepositoryContract {
     resolveStock: ResolveBookStock,
   ): Promise<BookRecord | null>;
   delete(id: string): Promise<boolean>;
+}
+
+export interface BookDetailsRepositoryContract {
+  findByBookId(bookId: string): Promise<BookDetailsRecord | null>;
+  upsert(
+    bookId: string,
+    input: UpsertBookDetailsInput,
+  ): Promise<BookDetailsRecord>;
+  upsertReview(
+    bookId: string,
+    userId: string,
+    input: AddBookReviewInput,
+  ): Promise<BookDetailsRecord>;
+  findReview(bookId: string, userId: string): Promise<BookReview | null>;
+  deleteReview(
+    bookId: string,
+    userId: string,
+  ): Promise<BookDetailsRecord | null>;
+  deleteByBookId(bookId: string): Promise<void>;
+}
+
+export interface ActivityLogRepositoryContract {
+  create(input: CreateActivityLogInput): Promise<void>;
+  findAll(
+    query: ActivityLogQuery,
+  ): Promise<PaginatedResult<ActivityLogRecord>>;
 }
 
 export interface BorrowTransactionContract {

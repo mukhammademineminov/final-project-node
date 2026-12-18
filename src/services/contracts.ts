@@ -27,6 +27,17 @@ import type {
   BorrowListQuery,
   BorrowRecordView,
 } from '../types/borrow-record';
+import type {
+  ActivityLogQuery,
+  ActivityLogRecord,
+  CreateActivityLogInput,
+} from '../types/activity-log';
+import type {
+  AddBookReviewInput,
+  BookDetailsRecord,
+  ReviewActor,
+  UpsertBookDetailsInput,
+} from '../types/book-details';
 
 export type { ListQuery, PaginatedResult } from '../types/pagination';
 
@@ -68,9 +79,9 @@ export interface CategoryServiceContract {
 export interface BookServiceContract {
   list(query: BookListQuery): Promise<PaginatedResult<BookRecord>>;
   getById(id: string): Promise<BookRecord>;
-  create(input: CreateBookInput): Promise<BookRecord>;
+  create(input: CreateBookInput, actorUserId: string): Promise<BookRecord>;
   update(id: string, input: UpdateBookInput): Promise<BookRecord>;
-  delete(id: string): Promise<void>;
+  delete(id: string, actorUserId: string): Promise<void>;
 }
 
 export interface BorrowServiceContract {
@@ -86,4 +97,27 @@ export interface BorrowServiceContract {
   listAll(
     query: BorrowListQuery,
   ): Promise<PaginatedResult<BorrowRecordView>>;
+}
+
+export interface ActivityLogServiceContract {
+  record(input: CreateActivityLogInput): Promise<void>;
+  list(query: ActivityLogQuery): Promise<PaginatedResult<ActivityLogRecord>>;
+}
+
+export interface BookDetailsServiceContract {
+  getDetails(bookId: string): Promise<BookDetailsRecord>;
+  upsertDetails(
+    bookId: string,
+    input: UpsertBookDetailsInput,
+  ): Promise<BookDetailsRecord>;
+  addReview(
+    bookId: string,
+    input: AddBookReviewInput,
+    userId: string,
+  ): Promise<BookDetailsRecord>;
+  deleteReview(
+    bookId: string,
+    reviewUserId: string,
+    actor: ReviewActor,
+  ): Promise<BookDetailsRecord>;
 }

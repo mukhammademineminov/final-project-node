@@ -8,6 +8,7 @@ import type {
   BorrowRepositoryContract,
   BorrowTransactionContract,
 } from '../../src/repositories/contracts';
+import type { ActivityLogServiceContract } from '../../src/services/contracts';
 
 const userId = '39a8b817-b95a-4da5-8a27-dc8c42c7e02c';
 const anotherUserId = 'e7e5b3e3-b16c-4c64-b3d7-0c1a94ca73f4';
@@ -160,7 +161,16 @@ class FakeBorrowRepository implements BorrowRepositoryContract {
 }
 
 function createService(repository: FakeBorrowRepository): BorrowService {
-  return new BorrowService(repository, 14, () => new Date(fixedNow));
+  const activityLogs: ActivityLogServiceContract = {
+    record: jest.fn().mockResolvedValue(undefined),
+    list: jest.fn(),
+  };
+  return new BorrowService(
+    repository,
+    14,
+    activityLogs,
+    () => new Date(fixedNow),
+  );
 }
 
 function createRepository(

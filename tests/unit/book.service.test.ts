@@ -1,9 +1,11 @@
 import { BookService } from '../../src/services/book.service';
 import type {
   AuthorRepositoryContract,
+  BookDetailsRepositoryContract,
   BookRepositoryContract,
   CategoryRepositoryContract,
 } from '../../src/repositories/contracts';
+import type { ActivityLogServiceContract } from '../../src/services/contracts';
 import type { BookRecord } from '../../src/types/book';
 import { AppError } from '../../src/utils/app-error';
 
@@ -52,8 +54,20 @@ function createRepositories() {
     delete: jest.fn(),
     hasBooks: jest.fn(),
   };
+  const details: jest.Mocked<BookDetailsRepositoryContract> = {
+    findByBookId: jest.fn(),
+    upsert: jest.fn(),
+    upsertReview: jest.fn(),
+    findReview: jest.fn(),
+    deleteReview: jest.fn(),
+    deleteByBookId: jest.fn(),
+  };
+  const activityLogs: jest.Mocked<ActivityLogServiceContract> = {
+    record: jest.fn(),
+    list: jest.fn(),
+  };
 
-  return { books, authors, categories };
+  return { books, authors, categories, details, activityLogs };
 }
 
 describe('BookService', () => {
@@ -82,6 +96,8 @@ describe('BookService', () => {
       repositories.books,
       repositories.authors,
       repositories.categories,
+      repositories.details,
+      repositories.activityLogs,
     );
 
     await expect(
@@ -91,7 +107,8 @@ describe('BookService', () => {
         totalCopies: 3,
         authorId,
         categoryIds,
-      }),
+      },
+      authorId),
     ).resolves.toEqual(book);
     expect(repositories.books.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -111,6 +128,8 @@ describe('BookService', () => {
       repositories.books,
       repositories.authors,
       repositories.categories,
+      repositories.details,
+      repositories.activityLogs,
     );
 
     await expect(
@@ -119,7 +138,8 @@ describe('BookService', () => {
         isbn: '9780306406157',
         totalCopies: 1,
         authorId,
-      }),
+      },
+      authorId),
     ).rejects.toMatchObject({ statusCode: 404, message: 'Author not found' });
     expect(repositories.books.create).not.toHaveBeenCalled();
   });
@@ -140,6 +160,8 @@ describe('BookService', () => {
       repositories.books,
       repositories.authors,
       repositories.categories,
+      repositories.details,
+      repositories.activityLogs,
     );
 
     await expect(
@@ -149,7 +171,8 @@ describe('BookService', () => {
         totalCopies: 1,
         authorId,
         categoryIds,
-      }),
+      },
+      authorId),
     ).rejects.toMatchObject({
       statusCode: 404,
       message: 'One or more categories were not found',
@@ -163,6 +186,8 @@ describe('BookService', () => {
       repositories.books,
       repositories.authors,
       repositories.categories,
+      repositories.details,
+      repositories.activityLogs,
     );
 
     await expect(
@@ -171,7 +196,8 @@ describe('BookService', () => {
         isbn: 'not-an-isbn',
         totalCopies: 1,
         authorId,
-      }),
+      },
+      authorId),
     ).rejects.toBeInstanceOf(AppError);
     expect(repositories.books.create).not.toHaveBeenCalled();
   });
@@ -193,6 +219,8 @@ describe('BookService', () => {
       repositories.books,
       repositories.authors,
       repositories.categories,
+      repositories.details,
+      repositories.activityLogs,
     );
 
     await expect(
@@ -217,6 +245,8 @@ describe('BookService', () => {
       repositories.books,
       repositories.authors,
       repositories.categories,
+      repositories.details,
+      repositories.activityLogs,
     );
 
     await expect(

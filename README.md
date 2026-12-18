@@ -64,10 +64,15 @@ npm run seed:admin
 | GET, PUT, PATCH, DELETE | `/api/categories/:id` | Public read; admin write |
 | GET, POST | `/api/books` | Public list; admin create |
 | GET, PUT, PATCH, DELETE | `/api/books/:id` | Public read; admin write |
+| GET | `/api/books/:bookId/details` | Public |
+| PUT | `/api/books/:bookId/details` | Admin |
+| POST | `/api/books/:bookId/reviews` | Authenticated |
+| DELETE | `/api/books/:bookId/reviews/:userId` | Review author or admin |
 | POST | `/api/books/:bookId/borrow` | Authenticated |
 | POST | `/api/borrows/:id/return` | Borrower or admin |
 | GET | `/api/borrows/me` | Authenticated |
 | GET | `/api/borrows` | Admin |
+| GET | `/api/activity-logs` | Admin |
 
 Author, category, and book list endpoints accept `page`, `limit`, `search`,
 `sortBy`, and `sortOrder` query parameters. Pagination defaults to page 1 and
@@ -76,3 +81,6 @@ accept `authorId`, `categoryId`, `publishedYearFrom`, `publishedYearTo`, and
 `availableOnly=true`. Borrow lists accept `status`; the admin list additionally
 accepts `userId`, `bookId`, and `overdue=true`. Borrow due dates default to 14
 days after checkout and can be configured with `BORROW_DAYS`.
+Activity logs can be filtered by `action` and `userId`; results are always
+ordered newest first. Book details are stored in MongoDB, and reviews are
+upserted per user and book with average ratings maintained automatically.

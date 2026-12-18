@@ -1,12 +1,14 @@
 import type {
   AuthorRepositoryContract,
   BookRepositoryContract,
+  BookDetailsRepositoryContract,
   CategoryRepositoryContract,
 } from '../repositories/contracts';
 import type { BookListQuery, BookRecord } from '../types/book';
 import type { CreateBookInput, UpdateBookInput } from '../types/book';
 import type { PaginatedResult } from '../types/pagination';
 import type { BookServiceContract } from './contracts';
+import type { ActivityLogServiceContract } from './contracts';
 import { AppError } from '../utils/app-error';
 import { assertValid } from '../utils/validation';
 import { bookParamsSchema, createBookSchema, updateBookSchema } from '../validators/book.validators';
@@ -16,6 +18,8 @@ export class BookService implements BookServiceContract {
     private readonly bookRepository: BookRepositoryContract,
     private readonly authorRepository: AuthorRepositoryContract,
     private readonly categoryRepository: CategoryRepositoryContract,
+    private readonly bookDetailsRepository: BookDetailsRepositoryContract,
+    private readonly activityLogService: ActivityLogServiceContract,
   ) {}
 
   list(query: BookListQuery): Promise<PaginatedResult<BookRecord>> {
@@ -31,16 +35,26 @@ export class BookService implements BookServiceContract {
     return book;
   }
 
-  async create(input: CreateBookInput): Promise<BookRecord> {
+  async create(
+    input: CreateBookInput,
+    actorUserId: string,
+  ): Promise<BookRecord> {
     assertValid(createBookSchema, input);
     await this.ensureReferencesExist(input.authorId, input.categoryIds);
 
-    return this.bookRepository.create({
+    const book = await this.bookRepository.create({
       ...input,
       title: input.title.trim(),
       isbn: input.isbn.trim().toUpperCase(),
       availableCopies: input.totalCopies,
     });
+    await this.activityLogService.record({
+      action: 'BOOK_CREATED',
+      userId: actorUserId,
+      bookId: book.id,
+      meta: { title: book.title },
+    });
+    return book;
   }
 
   async update(id: string, input: UpdateBookInput): Promise<BookRecord> {
@@ -94,12 +108,19 @@ export class BookService implements BookServiceContract {
     return updated;
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: string, actorUserId: string): Promise<void> {
     assertValid(bookParamsSchema, { id });
     const deleted = await this.bookRepository.delete(id);
     if (!deleted) {
       throw new AppError(404, 'Book not found');
     }
+    await this.bookDetailsRepository.deleteByBookId(id);
+    await this.activityLogService.record({
+      action: 'BOOK_DELETED',
+      userId: actorUserId,
+      bookId: id,
+      meta: {},
+    });
   }
 
   private async ensureReferencesExist(
