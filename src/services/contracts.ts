@@ -11,6 +11,12 @@ import type {
   UpdateCategoryInput,
 } from '../types/category';
 import type {
+  BookListQuery,
+  BookRecord,
+  CreateBookInput,
+  UpdateBookInput,
+} from '../types/book';
+import type {
   LoginInput,
   RegisterInput,
   SafeUser,
@@ -51,5 +57,13 @@ export interface CategoryServiceContract {
   getById(id: string): Promise<CategoryRecord>;
   create(input: CreateCategoryInput): Promise<CategoryRecord>;
   update(id: string, input: UpdateCategoryInput): Promise<CategoryRecord>;
+  delete(id: string): Promise<void>;
+}
+
+export interface BookServiceContract {
+  list(query: BookListQuery): Promise<PaginatedResult<BookRecord>>;
+  getById(id: string): Promise<BookRecord>;
+  create(input: CreateBookInput): Promise<BookRecord>;
+  update(id: string, input: UpdateBookInput): Promise<BookRecord>;
   delete(id: string): Promise<void>;
 }

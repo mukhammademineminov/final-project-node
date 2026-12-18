@@ -13,6 +13,7 @@ export interface PaginationQuery {
   search?: string;
   sortBy: string;
   sortOrder: 'asc' | 'desc';
+  filters?: Readonly<Record<string, boolean | number | string>>;
 }
 
 export interface PaginatedResult<TEntity> {

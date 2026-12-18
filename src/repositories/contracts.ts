@@ -11,6 +11,13 @@ import type {
   UpdateCategoryInput,
 } from '../types/category';
 import type {
+  BookListQuery,
+  BookRecord,
+  CreateBookRecordInput,
+  ResolveBookStock,
+  UpdateBookInput,
+} from '../types/book';
+import type {
   CreateUserRecordInput,
   UserListQuery,
   UserRecord,
@@ -37,13 +44,28 @@ export interface AuthorRepositoryContract {
   findAll(query: PaginationQuery): Promise<PaginatedResult<AuthorRecord>>;
   update(id: string, input: UpdateAuthorInput): Promise<AuthorRecord | null>;
   delete(id: string): Promise<boolean>;
+  hasBooks(id: string): Promise<boolean>;
 }
 
 export interface CategoryRepositoryContract {
   create(input: CreateCategoryInput): Promise<CategoryRecord>;
   findById(id: string): Promise<CategoryRecord | null>;
   findByNameInsensitive(name: string): Promise<CategoryRecord | null>;
+  findByIds(ids: readonly string[]): Promise<CategoryRecord[]>;
   findAll(query: PaginationQuery): Promise<PaginatedResult<CategoryRecord>>;
   update(id: string, input: UpdateCategoryInput): Promise<CategoryRecord | null>;
+  delete(id: string): Promise<boolean>;
+  hasBooks(id: string): Promise<boolean>;
+}
+
+export interface BookRepositoryContract {
+  create(input: CreateBookRecordInput): Promise<BookRecord>;
+  findById(id: string): Promise<BookRecord | null>;
+  findAll(query: BookListQuery): Promise<PaginatedResult<BookRecord>>;
+  update(
+    id: string,
+    input: UpdateBookInput,
+    resolveStock: ResolveBookStock,
+  ): Promise<BookRecord | null>;
   delete(id: string): Promise<boolean>;
 }

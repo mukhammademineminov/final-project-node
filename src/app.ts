@@ -10,6 +10,7 @@ export function createApp(
   usersRouter: Router,
   authorsRouter: Router = Router(),
   categoriesRouter: Router = Router(),
+  booksRouter: Router = Router(),
 ): Express {
   const app = express();
 
@@ -21,6 +22,7 @@ export function createApp(
   app.use('/api/users', usersRouter);
   app.use('/api/authors', authorsRouter);
   app.use('/api/categories', categoriesRouter);
+  app.use('/api/books', booksRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);
 

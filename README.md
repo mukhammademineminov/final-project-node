@@ -62,7 +62,11 @@ npm run seed:admin
 | GET, PUT, PATCH, DELETE | `/api/authors/:id` | Public read; admin write |
 | GET, POST | `/api/categories` | Public list; admin create |
 | GET, PUT, PATCH, DELETE | `/api/categories/:id` | Public read; admin write |
+| GET, POST | `/api/books` | Public list; admin create |
+| GET, PUT, PATCH, DELETE | `/api/books/:id` | Public read; admin write |
 
-Author and category list endpoints accept `page`, `limit`, `search`,
+Author, category, and book list endpoints accept `page`, `limit`, `search`,
 `sortBy`, and `sortOrder` query parameters. Pagination defaults to page 1 and
-20 results per page, with a maximum limit of 100.
+20 results per page, with a maximum limit of 100. Book lists additionally
+accept `authorId`, `categoryId`, `publishedYearFrom`, `publishedYearTo`, and
+`availableOnly=true`.

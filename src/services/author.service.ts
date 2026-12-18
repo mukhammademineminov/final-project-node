@@ -54,6 +54,9 @@ export class AuthorService implements AuthorServiceContract {
 
   async delete(id: string): Promise<void> {
     assertValid(authorParamsSchema, { id });
+    if (await this.authorRepository.hasBooks(id)) {
+      throw new AppError(409, 'Author is assigned to one or more books');
+    }
     const deleted = await this.authorRepository.delete(id);
     if (!deleted) {
       throw new AppError(404, 'Author not found');

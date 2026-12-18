@@ -16,9 +16,11 @@ function createRepository(): jest.Mocked<CategoryRepositoryContract> {
     create: jest.fn(),
     findById: jest.fn(),
     findByNameInsensitive: jest.fn(),
+    findByIds: jest.fn(),
     findAll: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    hasBooks: jest.fn(),
   };
 }
 
@@ -67,5 +69,17 @@ describe('CategoryService', () => {
       service.create({ name: ' ' }),
     ).rejects.toBeInstanceOf(AppError);
     expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects deleting a category used by books', async () => {
+    const repository = createRepository();
+    repository.hasBooks.mockResolvedValue(true);
+    const service = new CategoryService(repository);
+
+    await expect(service.delete(category.id)).rejects.toMatchObject({
+      statusCode: 409,
+      message: 'Category is assigned to one or more books',
+    });
+    expect(repository.delete).not.toHaveBeenCalled();
   });
 });

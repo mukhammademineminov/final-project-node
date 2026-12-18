@@ -20,6 +20,7 @@ function createRepository(): jest.Mocked<AuthorRepositoryContract> {
     findAll: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    hasBooks: jest.fn(),
   };
 }
 
@@ -52,5 +53,17 @@ describe('AuthorService', () => {
 
     await expect(service.create({ name: ' ' })).rejects.toBeInstanceOf(AppError);
     expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects deleting an author used by books', async () => {
+    const repository = createRepository();
+    repository.hasBooks.mockResolvedValue(true);
+    const service = new AuthorService(repository);
+
+    await expect(service.delete(author.id)).rejects.toMatchObject({
+      statusCode: 409,
+      message: 'Author is assigned to one or more books',
+    });
+    expect(repository.delete).not.toHaveBeenCalled();
   });
 });

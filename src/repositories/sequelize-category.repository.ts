@@ -1,5 +1,6 @@
 import { col, fn, Op, where } from 'sequelize';
 import { Category } from '../models/sequelize/category';
+import { BookCategory } from '../models/sequelize/book-category';
 import type { PaginationQuery, PaginatedResult } from '../types/pagination';
 import type {
   CategoryRecord,
@@ -40,6 +41,16 @@ export class SequelizeCategoryRepository implements CategoryRepositoryContract {
       where: where(fn('lower', col('name')), name.trim().toLowerCase()),
     });
     return category ? toCategoryRecord(category) : null;
+  }
+
+  async findByIds(ids: readonly string[]): Promise<CategoryRecord[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const categories = await Category.findAll({
+      where: { id: { [Op.in]: [...ids] } },
+    });
+    return categories.map(toCategoryRecord);
   }
 
   async findAll(
@@ -83,5 +94,9 @@ export class SequelizeCategoryRepository implements CategoryRepositoryContract {
   async delete(id: string): Promise<boolean> {
     const deletedCount = await Category.destroy({ where: { id } });
     return deletedCount > 0;
+  }
+
+  async hasBooks(id: string): Promise<boolean> {
+    return (await BookCategory.count({ where: { categoryId: id } })) > 0;
   }
 }

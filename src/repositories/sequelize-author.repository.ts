@@ -1,5 +1,6 @@
 import { Op } from 'sequelize';
 import { Author } from '../models/sequelize/author';
+import { Book } from '../models/sequelize/book';
 import type { AuthorRepositoryContract } from './contracts';
 import type { PaginationQuery, PaginatedResult } from '../types/pagination';
 import type {
@@ -80,5 +81,9 @@ export class SequelizeAuthorRepository implements AuthorRepositoryContract {
   async delete(id: string): Promise<boolean> {
     const deletedCount = await Author.destroy({ where: { id } });
     return deletedCount > 0;
+  }
+
+  async hasBooks(id: string): Promise<boolean> {
+    return (await Book.count({ where: { authorId: id } })) > 0;
   }
 }

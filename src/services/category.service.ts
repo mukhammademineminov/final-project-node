@@ -76,6 +76,9 @@ export class CategoryService implements CategoryServiceContract {
 
   async delete(id: string): Promise<void> {
     assertValid(categoryParamsSchema, { id });
+    if (await this.categoryRepository.hasBooks(id)) {
+      throw new AppError(409, 'Category is assigned to one or more books');
+    }
     const deleted = await this.categoryRepository.delete(id);
     if (!deleted) {
       throw new AppError(404, 'Category not found');

@@ -22,6 +22,7 @@ export function createPaginationQuery(
   sortableFields: readonly string[],
   defaultSortBy: string,
   maxLimit = 100,
+  extraFields: Readonly<Record<string, Joi.Schema>> = {},
 ): PaginationQueryDefinition {
   const allowedFields = [...sortableFields];
   if (!allowedFields.includes(defaultSortBy)) {
@@ -36,6 +37,7 @@ export function createPaginationQuery(
       .valid(...allowedFields)
       .default(defaultSortBy),
     sortOrder: Joi.string().valid('asc', 'desc').default('asc'),
+    ...extraFields,
   });
 
   return {
@@ -57,12 +59,25 @@ export function createPaginationQuery(
         );
       }
 
+      const filters: Record<string, boolean | number | string> = {};
+      for (const key of Object.keys(extraFields)) {
+        const filterValue: unknown = value[key];
+        if (
+          typeof filterValue === 'boolean' ||
+          typeof filterValue === 'number' ||
+          typeof filterValue === 'string'
+        ) {
+          filters[key] = filterValue;
+        }
+      }
+
       return {
         page: value.page as number,
         limit: value.limit as number,
         ...(typeof value.search === 'string' ? { search: value.search } : {}),
         sortBy: value.sortBy as string,
         sortOrder: value.sortOrder as 'asc' | 'desc',
+        ...(Object.keys(filters).length > 0 ? { filters } : {}),
       };
     },
   };
