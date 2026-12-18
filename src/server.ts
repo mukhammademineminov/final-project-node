@@ -1,7 +1,7 @@
 import type { Server } from 'node:http';
-import app from './app';
 import { config } from './config';
 import { closeDatabases, connectDatabases } from './config/databases';
+import { app } from './container';
 import { getErrorDetails } from './utils/error-details';
 import logger from './utils/logger';
 
@@ -21,9 +21,7 @@ export async function shutdown(signal: NodeJS.Signals): Promise<void> {
     const currentServer = server;
     try {
       await new Promise<void>((resolve, reject) => {
-        currentServer.close((error) =>
-          error ? reject(error) : resolve(),
-        );
+        currentServer.close((error) => (error ? reject(error) : resolve()));
       });
     } catch (error: unknown) {
       shutdownFailed = true;

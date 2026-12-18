@@ -1,5 +1,6 @@
 import request from 'supertest';
-import app from '../../src/app';
+import { Router } from 'express';
+import { createApp } from '../../src/app';
 import { sequelize } from '../../src/config/sequelize';
 
 jest.mock('../../src/config/mongoose', () => ({
@@ -10,6 +11,7 @@ jest.mock('../../src/config/sequelize', () => ({
 }));
 
 describe('GET /health', () => {
+  const app = createApp(Router(), Router());
   const authenticate = jest.mocked(sequelize.authenticate);
 
   beforeEach(() => {
@@ -21,8 +23,11 @@ describe('GET /health', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
-      status: 'ok',
-      databases: { postgres: 'up', mongo: 'up' },
+      success: true,
+      data: {
+        status: 'ok',
+        databases: { postgres: 'up', mongo: 'up' },
+      },
     });
   });
 
@@ -33,8 +38,11 @@ describe('GET /health', () => {
 
     expect(response.status).toBe(503);
     expect(response.body).toEqual({
-      status: 'error',
-      databases: { postgres: 'down', mongo: 'up' },
+      success: false,
+      error: {
+        message: 'Database health check failed',
+        details: { postgres: 'down', mongo: 'up' },
+      },
     });
   });
 });

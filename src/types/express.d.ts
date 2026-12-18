@@ -1,7 +1,4 @@
-export interface AuthenticatedUser {
-  id: string;
-  role: 'admin' | 'user';
-}
+import type { AuthenticatedUser } from './user';
 
 declare global {
   namespace Express {

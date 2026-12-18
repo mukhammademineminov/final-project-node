@@ -12,6 +12,11 @@ export interface AppConfig {
     ssl: boolean;
   };
   mongoUri: string;
+  dbSync: boolean;
+  admin: {
+    email?: string;
+    password?: string;
+  };
   jwt: {
     secret: string;
     expiresIn: string;
@@ -47,6 +52,11 @@ export const config: AppConfig = {
   postgres: {
     url: postgresUrl,
     ssl: sslMode?.toLowerCase() === 'require',
+  },
+  dbSync: process.env.DB_SYNC === 'true',
+  admin: {
+    email: process.env.ADMIN_EMAIL,
+    password: process.env.ADMIN_PASSWORD,
   },
   mongoUri,
   jwt: {

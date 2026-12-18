@@ -2,16 +2,18 @@ import type { Request, Response } from 'express';
 import { Router } from 'express';
 import { mongoose } from '../config/mongoose';
 import { sequelize } from '../config/sequelize';
+import type { ApiFailure, ApiSuccess } from '../types/api';
 import { getErrorDetails } from '../utils/error-details';
 import logger from '../utils/logger';
 
-interface DatabaseHealthResponse {
-  status: 'ok' | 'error';
-  databases: {
-    postgres: 'up' | 'down';
-    mongo: 'up' | 'down';
-  };
+interface DatabaseStatuses {
+  postgres: 'up' | 'down';
+  mongo: 'up' | 'down';
 }
+
+type DatabaseHealthResponse =
+  | ApiSuccess<{ status: 'ok'; databases: DatabaseStatuses }>
+  | ApiFailure;
 
 const router = Router();
 
@@ -35,10 +37,20 @@ router.get(
       mongo: mongoose.connection.readyState === 1 ? 'up' : 'down',
     } as const;
     const healthy = databases.postgres === 'up' && databases.mongo === 'up';
+    if (!healthy) {
+      res.status(503).json({
+        success: false,
+        error: {
+          message: 'Database health check failed',
+          details: databases,
+        },
+      });
+      return;
+    }
 
-    res.status(healthy ? 200 : 503).json({
-      status: healthy ? 'ok' : 'error',
-      databases,
+    res.json({
+      success: true,
+      data: { status: 'ok', databases },
     });
   },
 );

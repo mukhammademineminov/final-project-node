@@ -12,8 +12,11 @@ Sequelize, MongoDB, and Mongoose.
    ```
 
 2. Copy `.env.example` to `.env` and configure `DATABASE_URL`,
-   `TEST_DATABASE_URL`, `MONGODB_URI`, and `JWT_SECRET`. The application requires
-   valid database settings and connects to both databases before listening.
+   `TEST_DATABASE_URL`, `MONGODB_URI`, and `JWT_SECRET`. Set `DB_SYNC=true` to
+   synchronize Sequelize models with PostgreSQL at startup. Set `ADMIN_EMAIL`
+   and `ADMIN_PASSWORD` before running the admin seeder. The application
+   requires valid database settings and connects to both databases before
+   listening.
 
 ## Run
 
@@ -39,4 +42,10 @@ Run tests and type checking with:
 ```sh
 npm test
 npm run typecheck
+```
+
+Create the initial admin account with:
+
+```sh
+npm run seed:admin
 ```
