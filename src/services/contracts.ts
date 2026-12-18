@@ -1,4 +1,15 @@
 import type { ListQuery, PaginatedResult } from '../types/pagination';
+import type { PaginationQuery } from '../types/pagination';
+import type {
+  AuthorRecord,
+  CreateAuthorInput,
+  UpdateAuthorInput,
+} from '../types/author';
+import type {
+  CategoryRecord,
+  CreateCategoryInput,
+  UpdateCategoryInput,
+} from '../types/category';
 import type {
   LoginInput,
   RegisterInput,
@@ -25,4 +36,20 @@ export interface AuthServiceContract {
 export interface UserServiceContract {
   listUsers(query: UserListQuery): Promise<PaginatedResult<SafeUser>>;
   createAdmin(input: RegisterInput): Promise<SafeUser>;
+}
+
+export interface AuthorServiceContract {
+  list(query: PaginationQuery): Promise<PaginatedResult<AuthorRecord>>;
+  getById(id: string): Promise<AuthorRecord>;
+  create(input: CreateAuthorInput): Promise<AuthorRecord>;
+  update(id: string, input: UpdateAuthorInput): Promise<AuthorRecord>;
+  delete(id: string): Promise<void>;
+}
+
+export interface CategoryServiceContract {
+  list(query: PaginationQuery): Promise<PaginatedResult<CategoryRecord>>;
+  getById(id: string): Promise<CategoryRecord>;
+  create(input: CreateCategoryInput): Promise<CategoryRecord>;
+  update(id: string, input: UpdateCategoryInput): Promise<CategoryRecord>;
+  delete(id: string): Promise<void>;
 }

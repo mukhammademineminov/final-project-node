@@ -1,11 +1,16 @@
 import cors from 'cors';
-import express, { type Express, type Router } from 'express';
+import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import { config } from './config';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
 import healthRouter from './routes/health';
 
-export function createApp(authRouter: Router, usersRouter: Router): Express {
+export function createApp(
+  authRouter: Router,
+  usersRouter: Router,
+  authorsRouter: Router = Router(),
+  categoriesRouter: Router = Router(),
+): Express {
   const app = express();
 
   app.use(helmet());
@@ -14,6 +19,8 @@ export function createApp(authRouter: Router, usersRouter: Router): Express {
   app.use('/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
+  app.use('/api/authors', authorsRouter);
+  app.use('/api/categories', categoriesRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);
 

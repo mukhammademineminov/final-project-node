@@ -1,4 +1,15 @@
 import type { ListQuery, PaginatedResult } from '../types/pagination';
+import type { PaginationQuery } from '../types/pagination';
+import type {
+  AuthorRecord,
+  CreateAuthorInput,
+  UpdateAuthorInput,
+} from '../types/author';
+import type {
+  CategoryRecord,
+  CreateCategoryInput,
+  UpdateCategoryInput,
+} from '../types/category';
 import type {
   CreateUserRecordInput,
   UserListQuery,
@@ -18,4 +29,21 @@ export interface UserRepositoryContract {
   findByEmail(email: string): Promise<UserRecord | null>;
   findById(id: string): Promise<UserRecord | null>;
   findAll(query: UserListQuery): Promise<PaginatedResult<UserRecord>>;
+}
+
+export interface AuthorRepositoryContract {
+  create(input: CreateAuthorInput): Promise<AuthorRecord>;
+  findById(id: string): Promise<AuthorRecord | null>;
+  findAll(query: PaginationQuery): Promise<PaginatedResult<AuthorRecord>>;
+  update(id: string, input: UpdateAuthorInput): Promise<AuthorRecord | null>;
+  delete(id: string): Promise<boolean>;
+}
+
+export interface CategoryRepositoryContract {
+  create(input: CreateCategoryInput): Promise<CategoryRecord>;
+  findById(id: string): Promise<CategoryRecord | null>;
+  findByNameInsensitive(name: string): Promise<CategoryRecord | null>;
+  findAll(query: PaginationQuery): Promise<PaginatedResult<CategoryRecord>>;
+  update(id: string, input: UpdateCategoryInput): Promise<CategoryRecord | null>;
+  delete(id: string): Promise<boolean>;
 }
