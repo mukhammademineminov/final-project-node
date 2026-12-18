@@ -3,7 +3,7 @@ import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import { config } from './config';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
-import healthRouter from './routes/health';
+import healthRouterDefault from './routes/health';
 
 export function createApp(
   authRouter: Router,
@@ -13,11 +13,13 @@ export function createApp(
   booksRouter: Router = Router(),
   borrowsRouter: Router = Router(),
   activityLogsRouter: Router = Router(),
+  healthRouter: Router = healthRouterDefault,
+  corsOrigin: string = config.corsOrigin,
 ): Express {
   const app = express();
 
   app.use(helmet());
-  app.use(cors({ origin: config.corsOrigin }));
+  app.use(cors({ origin: corsOrigin }));
   app.use(express.json());
   app.use('/health', healthRouter);
   app.use('/api/auth', authRouter);

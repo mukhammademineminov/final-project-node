@@ -41,8 +41,24 @@ Run tests and type checking with:
 
 ```sh
 npm test
+npm run test:unit
+npm run test:integration
 npm run typecheck
 ```
+
+## Testing
+
+`npm test` runs the full Jest suite with coverage enforcement: statements,
+branches, functions, and lines must each reach 70%. Use `npm run test:unit` for
+service, middleware, and utility tests, or `npm run test:integration` for
+Supertest requests against the Express application.
+
+The integration suites inject fresh in-memory repositories through the
+composition root. They exercise the real routes, validation, middleware,
+controllers, and services without connecting to PostgreSQL or MongoDB, and do
+not require a `.env` file or network access. Test-only environment values are
+loaded from `tests/setup-env.ts`. Real-database behavior was additionally
+verified with live curl checks documented in [docs/AI_USAGE.md](docs/AI_USAGE.md).
 
 Create the initial admin account with:
 

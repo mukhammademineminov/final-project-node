@@ -9,7 +9,7 @@ export function validate(
   target: ValidationTarget = 'body',
 ): RequestHandler {
   return (req, _res, next): void => {
-    const { error } = schema.validate(req[target], {
+    const { error, value } = schema.validate(req[target], {
       abortEarly: false,
       convert: true,
       stripUnknown: true,
@@ -24,6 +24,12 @@ export function validate(
       return;
     }
 
+    Object.defineProperty(req, target, {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value,
+    });
     next();
   };
 }
