@@ -22,6 +22,12 @@ import type {
   UserListQuery,
   UserRecord,
 } from '../types/user';
+import type {
+  BorrowBookStock,
+  BorrowListQuery,
+  BorrowRecordData,
+  CreateBorrowRecordInput,
+} from '../types/borrow-record';
 
 export interface RepositoryContract<TEntity, TCreate, TUpdate> {
   findById(id: string): Promise<TEntity | null>;
@@ -68,4 +74,28 @@ export interface BookRepositoryContract {
     resolveStock: ResolveBookStock,
   ): Promise<BookRecord | null>;
   delete(id: string): Promise<boolean>;
+}
+
+export interface BorrowTransactionContract {
+  lockUser(userId: string): Promise<boolean>;
+  lockBook(bookId: string): Promise<BorrowBookStock | null>;
+  hasActiveBorrow(userId: string, bookId: string): Promise<boolean>;
+  countActiveBorrows(userId: string): Promise<number>;
+  createBorrowRecord(input: CreateBorrowRecordInput): Promise<BorrowRecordData>;
+  findBorrowRecordForUpdate(id: string): Promise<BorrowRecordData | null>;
+  updateBookAvailableCopies(bookId: string, availableCopies: number): Promise<void>;
+  markBorrowRecordReturned(
+    id: string,
+    returnedAt: Date,
+  ): Promise<BorrowRecordData>;
+}
+
+export interface BorrowRepositoryContract {
+  transaction<T>(
+    work: (transaction: BorrowTransactionContract) => Promise<T>,
+  ): Promise<T>;
+  findAll(
+    query: BorrowListQuery,
+    asOf: Date,
+  ): Promise<PaginatedResult<BorrowRecordData>>;
 }

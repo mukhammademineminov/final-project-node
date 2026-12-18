@@ -8,6 +8,7 @@ import {
 } from 'sequelize';
 import type { Author } from './author';
 import type { Category } from './category';
+import type { BorrowRecord } from './borrow-record';
 import { sequelize } from '../../config/sequelize';
 
 export class Book extends Model<
@@ -23,6 +24,7 @@ export class Book extends Model<
   declare authorId: string;
   declare author?: NonAttribute<Author>;
   declare categories?: NonAttribute<Category[]>;
+  declare borrowRecords?: NonAttribute<BorrowRecord[]>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }

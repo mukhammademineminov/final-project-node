@@ -22,6 +22,7 @@ export interface AppConfig {
     expiresIn: string;
   };
   bcryptSaltRounds: number;
+  borrowDays: number;
   rateLimit: {
     windowMs: number;
     max: number;
@@ -43,6 +44,10 @@ const postgresUrl = requiredEnv(
 const mongoUri = requiredEnv('MONGODB_URI');
 const jwtSecret = requiredEnv('JWT_SECRET');
 const sslMode = new URL(postgresUrl).searchParams.get('sslmode');
+const borrowDays = Number(process.env.BORROW_DAYS || 14);
+if (!Number.isInteger(borrowDays) || borrowDays < 1) {
+  throw new Error('BORROW_DAYS must be a positive integer');
+}
 
 export const config: AppConfig = {
   nodeEnv,
@@ -64,6 +69,7 @@ export const config: AppConfig = {
     expiresIn: process.env.JWT_EXPIRES_IN || '1d',
   },
   bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS || 12),
+  borrowDays,
   rateLimit: {
     windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 900000),
     max: Number(process.env.RATE_LIMIT_MAX || 100),

@@ -22,6 +22,11 @@ import type {
   SafeUser,
   UserListQuery,
 } from '../types/user';
+import type {
+  BorrowActor,
+  BorrowListQuery,
+  BorrowRecordView,
+} from '../types/borrow-record';
 
 export type { ListQuery, PaginatedResult } from '../types/pagination';
 
@@ -66,4 +71,19 @@ export interface BookServiceContract {
   create(input: CreateBookInput): Promise<BookRecord>;
   update(id: string, input: UpdateBookInput): Promise<BookRecord>;
   delete(id: string): Promise<void>;
+}
+
+export interface BorrowServiceContract {
+  borrow(userId: string, bookId: string): Promise<BorrowRecordView>;
+  returnBorrow(
+    borrowRecordId: string,
+    actor: BorrowActor,
+  ): Promise<BorrowRecordView>;
+  listMine(
+    userId: string,
+    query: BorrowListQuery,
+  ): Promise<PaginatedResult<BorrowRecordView>>;
+  listAll(
+    query: BorrowListQuery,
+  ): Promise<PaginatedResult<BorrowRecordView>>;
 }

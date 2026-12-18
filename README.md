@@ -64,9 +64,15 @@ npm run seed:admin
 | GET, PUT, PATCH, DELETE | `/api/categories/:id` | Public read; admin write |
 | GET, POST | `/api/books` | Public list; admin create |
 | GET, PUT, PATCH, DELETE | `/api/books/:id` | Public read; admin write |
+| POST | `/api/books/:bookId/borrow` | Authenticated |
+| POST | `/api/borrows/:id/return` | Borrower or admin |
+| GET | `/api/borrows/me` | Authenticated |
+| GET | `/api/borrows` | Admin |
 
 Author, category, and book list endpoints accept `page`, `limit`, `search`,
 `sortBy`, and `sortOrder` query parameters. Pagination defaults to page 1 and
 20 results per page, with a maximum limit of 100. Book lists additionally
 accept `authorId`, `categoryId`, `publishedYearFrom`, `publishedYearTo`, and
-`availableOnly=true`.
+`availableOnly=true`. Borrow lists accept `status`; the admin list additionally
+accepts `userId`, `bookId`, and `overdue=true`. Borrow due dates default to 14
+days after checkout and can be configured with `BORROW_DAYS`.

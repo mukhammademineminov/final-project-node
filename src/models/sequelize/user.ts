@@ -4,9 +4,11 @@ import {
   InferAttributes,
   InferCreationAttributes,
   Model,
+  NonAttribute,
 } from 'sequelize';
 import { sequelize } from '../../config/sequelize';
 import type { UserRole } from '../../types/user';
+import type { BorrowRecord } from './borrow-record';
 
 export class User extends Model<
   InferAttributes<User>,
@@ -19,6 +21,7 @@ export class User extends Model<
   declare role: CreationOptional<UserRole>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare borrowRecords?: NonAttribute<BorrowRecord[]>;
 }
 
 User.init(

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { RequestHandler } from 'express';
 import { BookController } from '../controllers/book.controller';
+import { BorrowController } from '../controllers/borrow.controller';
 import { authenticate } from '../middlewares/authenticate';
 import { authorize } from '../middlewares/authorize';
 import { validate } from '../middlewares/validate';
@@ -11,11 +12,13 @@ import {
   createBookSchema,
   updateBookSchema,
 } from '../validators/book.validators';
+import { borrowBookParamsSchema } from '../validators/borrow.validators';
 
 export function createBooksRouter(
   controller: BookController,
   authService: AuthServiceContract,
   jwtSecret: string,
+  borrowController: BorrowController,
 ): Router {
   const router = Router();
   const requireAdmin: RequestHandler[] = [
@@ -30,6 +33,12 @@ export function createBooksRouter(
     ...requireAdmin,
     validate(createBookSchema),
     controller.create,
+  );
+  router.post(
+    '/:bookId/borrow',
+    authenticate(authService, jwtSecret),
+    validate(borrowBookParamsSchema, 'params'),
+    borrowController.borrow,
   );
   router.put(
     '/:id',
