@@ -60,6 +60,25 @@ not require a `.env` file or network access. Test-only environment values are
 loaded from `tests/setup-env.ts`. Real-database behavior was additionally
 verified with live curl checks documented in [docs/AI_USAGE.md](docs/AI_USAGE.md).
 
+## Security and operations
+
+The API uses Helmet security headers, disables `X-Powered-By`, limits JSON
+request bodies to 100 KB, and applies a general `/api` rate limit plus stricter
+limits to login and registration. Configure `RATE_LIMIT_WINDOW_MS` and
+`RATE_LIMIT_MAX` for the general limiter, and `AUTH_RATE_LIMIT_WINDOW_MS` and
+`AUTH_RATE_LIMIT_MAX` for auth endpoints. Rate-limit responses use the standard
+JSON error envelope. `CORS_ORIGIN` accepts a comma-separated origin allowlist;
+`*` is allowed outside production only. Set `TRUST_PROXY` to `true`, `false`,
+or a hop count when running behind a trusted proxy.
+
+The production config rejects missing, placeholder, or shorter-than-32-character
+`JWT_SECRET` values and rejects wildcard CORS. `GET /health` checks both
+databases, while `GET /health/live` reports process liveness and uptime without
+database checks. On SIGINT/SIGTERM, the server stops accepting requests,
+closes idle connections after a short grace period, then closes database
+connections. `SHUTDOWN_TIMEOUT_MS` (default `10000`) bounds shutdown time;
+timeouts or resource-close failures exit with status 1.
+
 Create the initial admin account with:
 
 ```sh

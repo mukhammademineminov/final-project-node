@@ -32,24 +32,15 @@ export async function createApiHarness(
     healthChecker,
   });
   const admin = await container.userService.createAdmin(adminCredentials);
-  const login = await request(container.app)
-    .post('/api/auth/login')
-    .send({
+  const login = await container.authService.login({
       email: adminCredentials.email,
       password: adminCredentials.password,
     });
 
-  if (login.status !== 200) {
-    throw new Error(
-      `Failed to authenticate the in-memory admin fixture (${login.status}): ${JSON.stringify(login.body)}`,
-    );
-  }
-
-  const payload = login.body as { data: { token: string } };
   return {
     container,
     admin,
-    adminToken: payload.data.token,
+    adminToken: login.token,
   };
 }
 

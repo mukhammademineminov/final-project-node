@@ -1,59 +1,42 @@
-import type { Server } from 'node:http';
+import { createServer } from 'node:http';
 import { config } from './config';
 import { closeDatabases, connectDatabases } from './config/databases';
 import { app } from './container';
 import { getErrorDetails } from './utils/error-details';
 import logger from './utils/logger';
+import { createShutdownHandler } from './utils/shutdown';
 
-let server: Server | undefined;
-let isShuttingDown = false;
-
-export async function shutdown(signal: NodeJS.Signals): Promise<void> {
-  if (isShuttingDown) {
-    return;
-  }
-  isShuttingDown = true;
-  logger.info('Shutting down HTTP server', { signal });
-
-  let shutdownFailed = false;
-
-  if (server) {
-    const currentServer = server;
-    try {
-      await new Promise<void>((resolve, reject) => {
-        currentServer.close((error) => (error ? reject(error) : resolve()));
-      });
-    } catch (error: unknown) {
-      shutdownFailed = true;
-      logger.error('Failed to close HTTP server', getErrorDetails(error));
-    }
-  }
-
-  try {
-    await closeDatabases();
-  } catch (error: unknown) {
-    shutdownFailed = true;
-    logger.error('Failed to close database connections', getErrorDetails(error));
-  }
-
-  if (!shutdownFailed) {
-    logger.info('Database connections closed');
-  }
-  process.exitCode = shutdownFailed ? 1 : 0;
-}
-
-export async function startServer(): Promise<void> {
+async function startServer(): Promise<void> {
   try {
     await connectDatabases();
-    if (isShuttingDown) {
-      await closeDatabases();
-      return;
-    }
-    server = app.listen(config.port, () => {
+    const server = createServer(app);
+    const shutdown = createShutdownHandler(
+      server,
+      [closeDatabases],
+      config.shutdownTimeoutMs,
+      logger,
+    );
+
+    process.on('SIGINT', () => {
+      void shutdown('SIGINT');
+    });
+    process.on('SIGTERM', () => {
+      void shutdown('SIGTERM');
+    });
+    process.on('unhandledRejection', (reason: unknown) => {
+      logger.error('Unhandled promise rejection', getErrorDetails(reason));
+      void shutdown('unhandledRejection');
+    });
+    process.on('uncaughtException', (error: Error) => {
+      logger.error('Uncaught exception', getErrorDetails(error));
+      void shutdown('uncaughtException');
+    });
+
+    server.listen(config.port, () => {
       logger.info('HTTP server listening', { port: config.port });
     });
   } catch (error: unknown) {
-    logger.error('Failed to connect to databases', getErrorDetails(error));
+    logger.error('Failed to start HTTP server', getErrorDetails(error));
     try {
       await closeDatabases();
     } catch (closeError: unknown) {
@@ -65,12 +48,5 @@ export async function startServer(): Promise<void> {
     process.exitCode = 1;
   }
 }
-
-process.on('SIGINT', () => {
-  void shutdown('SIGINT');
-});
-process.on('SIGTERM', () => {
-  void shutdown('SIGTERM');
-});
 
 void startServer();

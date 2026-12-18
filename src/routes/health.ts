@@ -36,6 +36,15 @@ export function createHealthRouter(
   checkDatabases: DatabaseHealthChecker = checkProductionDatabases,
 ): Router {
   const router = Router();
+  router.get('/live', (_req, res) => {
+    res.json({
+      success: true,
+      data: {
+        status: 'ok',
+        uptime: process.uptime(),
+      },
+    });
+  });
   router.get(
     '/',
     async (

@@ -3,6 +3,8 @@ import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import { config } from './config';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
+import { requestLogger } from './middlewares/request-logger';
+import { createRateLimiter } from './middlewares/rate-limit';
 import healthRouterDefault from './routes/health';
 
 export function createApp(
@@ -17,11 +19,41 @@ export function createApp(
   corsOrigin: string = config.corsOrigin,
 ): Express {
   const app = express();
+  const allowedOrigins = corsOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
   app.use(helmet());
-  app.use(cors({ origin: corsOrigin }));
-  app.use(express.json());
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.trustProxy);
+  app.use(
+    cors({
+      origin(origin, callback) {
+        callback(
+          null,
+          !origin ||
+            allowedOrigins.includes(origin) ||
+            (config.nodeEnv !== 'production' && allowedOrigins.includes('*')),
+        );
+      },
+    }),
+  );
+  app.use(requestLogger);
+  app.use(express.json({ limit: '100kb' }));
   app.use('/health', healthRouter);
+  app.use(
+    '/api',
+    createRateLimiter(config.rateLimit.windowMs, config.rateLimit.max),
+  );
+  app.use(
+    '/api/auth/login',
+    createRateLimiter(config.authRateLimit.windowMs, config.authRateLimit.max),
+  );
+  app.use(
+    '/api/auth/register',
+    createRateLimiter(config.authRateLimit.windowMs, config.authRateLimit.max),
+  );
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
   app.use('/api/authors', authorsRouter);

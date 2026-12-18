@@ -86,6 +86,15 @@ describe('authentication and authorization API', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.error.message).toBe('Request validation failed');
+
+    const loginInjection = await request(harness.container.app)
+      .post('/api/auth/login')
+      .send({
+        email: { $gt: '' },
+        password: 'x',
+      });
+    expect(loginInjection.status).toBe(400);
+    expect(loginInjection.body.error.message).toBe('Request validation failed');
   });
 
   it('enforces admin access with 401 for anonymous and 403 for regular users', async () => {
@@ -131,6 +140,56 @@ describe('authentication and authorization API', () => {
     expect(unhealthy.body.error.details).toEqual({
       postgres: 'down',
       mongo: 'up',
+    });
+
+    const liveness = await request(harness.container.app).get('/health/live');
+    expect(liveness.status).toBe(200);
+    expect(liveness.body.data.status).toBe('ok');
+    expect(liveness.body.data.uptime).toEqual(expect.any(Number));
+  });
+
+  it('sets security headers and rejects JSON bodies above the configured limit', async () => {
+    const headers = await request(harness.container.app).get('/health/live');
+    expect(headers.headers['x-powered-by']).toBeUndefined();
+    expect(headers.headers['x-content-type-options']).toBe('nosniff');
+    expect(headers.headers['x-request-id']).toEqual(expect.any(String));
+
+    const oversized = await request(harness.container.app)
+      .post('/api/auth/login')
+      .send({
+        email: `${'a'.repeat(102_400)}@example.com`,
+        password: 'too-large-password',
+      });
+    expect(oversized.status).toBe(413);
+    expect(oversized.body).toEqual({
+      success: false,
+      error: {
+        message: 'Request body is too large',
+        details: null,
+      },
+    });
+  });
+
+  it('applies the stricter login rate limit with the standard 429 response', async () => {
+    const attempts = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        request(harness.container.app)
+          .post('/api/auth/login')
+          .send({
+            email: 'not-found@example.com',
+            password: 'wrong-password',
+          }),
+      ),
+    );
+
+    expect(attempts.filter((response) => response.status === 401)).toHaveLength(
+      5,
+    );
+    const limited = attempts.find((response) => response.status === 429);
+    expect(limited).toBeDefined();
+    expect(limited?.body).toEqual({
+      success: false,
+      error: { message: 'Too many requests', details: null },
     });
   });
 

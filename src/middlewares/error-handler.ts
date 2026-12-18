@@ -15,6 +15,15 @@ function isMalformedJson(error: unknown): boolean {
   );
 }
 
+function isPayloadTooLarge(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'type' in error &&
+    error.type === 'entity.too.large'
+  );
+}
+
 export const notFoundHandler: RequestHandler = (_req, _res, next): void => {
   next(new AppError(404, 'Route not found'));
 };
@@ -32,17 +41,25 @@ export const errorHandler: ErrorRequestHandler = (
         ? error
         : isMalformedJson(error)
           ? new AppError(400, 'Malformed JSON request')
-        : new AppError(
-            500,
-            config.nodeEnv === 'production' || !(error instanceof Error)
-              ? 'Internal server error'
-              : error.message,
-          );
+          : isPayloadTooLarge(error)
+            ? new AppError(413, 'Request body is too large')
+            : new AppError(
+                500,
+                config.nodeEnv === 'production' || !(error instanceof Error)
+                  ? 'Internal server error'
+                  : error.message,
+              );
   const response: ApiFailure = {
     success: false,
     error: {
-      message: appError.message,
-      details: appError.details,
+      message:
+        config.nodeEnv === 'production' && appError.statusCode >= 500
+          ? 'Internal server error'
+          : appError.message,
+      details:
+        config.nodeEnv === 'production' && appError.statusCode >= 500
+          ? null
+          : appError.details,
     },
   };
 
