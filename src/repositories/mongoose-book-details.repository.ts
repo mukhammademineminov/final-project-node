@@ -54,7 +54,7 @@ export class MongooseBookDetailsRepository
       { bookId },
       { $set: input, $setOnInsert: { bookId } },
       {
-        new: true,
+        returnDocument: 'after',
         upsert: true,
         runValidators: true,
         setDefaultsOnInsert: true,

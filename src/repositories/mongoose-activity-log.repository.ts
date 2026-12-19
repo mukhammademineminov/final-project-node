@@ -1,4 +1,3 @@
-import type { FilterQuery } from 'mongoose';
 import type { ActivityLogDocument } from '../models/mongoose/activity-log';
 import { ActivityLogModel } from '../models/mongoose/activity-log';
 import type {
@@ -37,7 +36,7 @@ export class MongooseActivityLogRepository
   async findAll(
     query: ActivityLogQuery,
   ): Promise<PaginatedResult<ActivityLogRecord>> {
-    const filter: FilterQuery<ActivityLogDocument> = {};
+    const filter: Partial<Pick<ActivityLogDocument, 'action' | 'userId'>> = {};
     if (query.action) {
       filter.action = query.action;
     }
