@@ -1,7 +1,9 @@
 import cors from 'cors';
 import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import { config } from './config';
+import { openApiSpec } from './docs/openapi';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
 import { requestLogger } from './middlewares/request-logger';
 import { createRateLimiter } from './middlewares/rate-limit';
@@ -42,6 +44,7 @@ export function createApp(
   app.use(requestLogger);
   app.use(express.json({ limit: '100kb' }));
   app.use('/health', healthRouter);
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
   app.use(
     '/api',
     createRateLimiter(config.rateLimit.windowMs, config.rateLimit.max),
