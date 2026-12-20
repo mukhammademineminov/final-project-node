@@ -43,6 +43,9 @@ export function createApp(
   );
   app.use(requestLogger);
   app.use(express.json({ limit: '100kb' }));
+  app.get('/', (_req, res) => {
+    res.redirect(302, '/api/docs');
+  });
   app.use('/health', healthRouter);
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
   app.use(

@@ -20,15 +20,15 @@ reviews, and activity logs.
 
 ## Technology
 
-- Node.js 20 or later, TypeScript (strict mode), Express 4
+- Node.js 20.19 or later (22 recommended), TypeScript (strict mode), Express 4
 - PostgreSQL with Sequelize 6
-- MongoDB with Mongoose 8
+- MongoDB with Mongoose 9
 - Joi, bcrypt, JSON Web Tokens, Helmet, CORS, express-rate-limit, Winston
 - Jest, ts-jest, and Supertest
 
 ## Prerequisites and installation
 
-Install Node.js 20+ and npm. Running the application requires reachable
+Install Node.js 20.19+ (22 recommended) and npm. Running the application requires reachable
 PostgreSQL and MongoDB instances.
 
 ```sh
@@ -133,6 +133,14 @@ The API uses `{ "success": true, "data": ... }` for success and
 `{ "success": false, "error": { "message": "...", "details": ... } }` for
 errors. Protected endpoints expect `Authorization: Bearer <JWT>`.
 
+## Dependency security
+
+`npm audit --omit=dev` was reviewed; `bcrypt` and `mongoose` were upgraded to patched versions.
+Remaining production advisory: `uuid` (moderate) via Sequelize. It only affects calls that pass
+a custom buffer, which Sequelize does not do; the suggested `--force` fix would downgrade
+Sequelize to v3 and break the project. The other findings are in the Jest toolchain
+(development dependencies, never deployed).
+
 ## Design and operational notes
 
 - **Layering and dependency injection:** routes → controllers → services →
@@ -163,23 +171,58 @@ errors. Protected endpoints expect `Authorization: Bearer <JWT>`.
 
 ## Deployment
 
-Deployment target and platform-specific configuration are intentionally left
-as a project placeholder. A deployment environment must provide valid
-`DATABASE_URL`, `MONGODB_URI`, and `JWT_SECRET` values; set
-`NODE_ENV=production`; and configure `CORS_ORIGIN` for the deployed client.
-`PORT` may be supplied by the hosting platform. Production `JWT_SECRET` must
-be at least 32 characters and must not be a placeholder.
+The application is deployed on Render (web service) with managed PostgreSQL on Neon
+and MongoDB on Atlas.
 
-The build and start commands are:
+- **Live URL:** final-project-node-rrxy.onrender.com
+- **API docs:** https://final-project-node-rrxy.onrender.com/api/docs
+- **Health check:** https://final-project-node-rrxy.onrender.com/health
 
-```sh
-npm ci
-npm run build
-npm start
-```
+The free Render plan sleeps after 15 minutes without requests, so the first request
+after a pause can take up to a minute.
 
-Leave `DB_SYNC=false` unless startup model synchronization is explicitly
-intended. Do not configure production secrets in source control.
+### Render settings
+
+| Setting | Value |
+| --- | --- |
+| Runtime | Node |
+| Build command | `npm ci --include=dev && npm run build` |
+| Start command | `npm start` |
+| Health check path | `/health/live` |
+
+`--include=dev` is needed because TypeScript is a dev dependency and is required for the build.
+
+### Production environment variables
+
+Set these in the Render dashboard (never commit them):
+
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `NODE_VERSION` | `22` |
+| `DATABASE_URL` | Neon connection string (`?sslmode=require`) |
+| `MONGODB_URI` | Atlas connection string |
+| `JWT_SECRET` | random string of at least 32 characters |
+| `JWT_EXPIRES_IN` | `1d` |
+| `BCRYPT_SALT_ROUNDS` | `12` |
+| `TRUST_PROXY` | `1` (the app runs behind Render's proxy; needed for correct rate limiting) |
+| `CORS_ORIGIN` | the deployed URL, no `*` in production |
+| `DB_SYNC` | `true` for the first deploy only |
+
+`PORT` is provided by Render. The server refuses to start in production if `JWT_SECRET`
+is shorter than 32 characters or still a placeholder.
+
+### First deployment
+
+1. Deploy with `DB_SYNC=true` so Sequelize creates the tables, then set `DB_SYNC=false`
+   (`DB_SYNC` is not a migration system).
+2. Create the first admin from a local machine against the production database:
+
+   ```sh
+   DATABASE_URL="<production Neon URL>" ADMIN_EMAIL="<email>" ADMIN_PASSWORD="<password>" npm run seed:admin
+   ```
+
+3. Check `GET /health` (both databases must report `up`) and log in through `/api/docs`.
 
 ## Project documentation
 

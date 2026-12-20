@@ -18,6 +18,13 @@ describe('GET /health', () => {
     authenticate.mockResolvedValue(undefined);
   });
 
+  it('redirects the root path to the API documentation', async () => {
+    const response = await request(app).get('/');
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe('/api/docs');
+  });
+
   it('returns 200 when both databases are up', async () => {
     const response = await request(app).get('/health');
 
